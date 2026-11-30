@@ -85,6 +85,7 @@ const CAST_DATA = [
   {id:"kiryu", name:"荻原 都司", age:35, sex:"M", style:"総合格闘技", role:"アウトロー出身の人気ファイター／対戦枠", debut:3},
   {id:"kurose", name:"茄田 淳也", age:44, sex:"M", style:"―（元格闘家）", role:"アウトロー系論客インフルエンサー／物言いで場を掴む論客枠", debut:3},
   {id:"sakai", name:"久保田 悟志", age:37, sex:"M", style:"総合格闘技", role:"元トップ選手の解説系配信者／技術解説と毒舌の論客枠", debut:2},
+  {id:"aoki", name:"蒼木 真也", age:43, sex:"M", style:"ブラジリアン柔術", role:"寝技の鬼才／皮肉と比喩で本質を突く論評役・対戦枠", debut:2},
   {id:"fukaya", name:"福地 猛人", age:42, sex:"M", style:"フルコンタクト空手", role:"空手系配信者／型と組手の解説で支持を集める職人枠", debut:2},
   {id:"kusakabe", name:"後田 陽一", age:67, sex:"M", style:"総合格闘技（黎明期）", role:"レジェンドご意見番／配信で若手を斬る重鎮", debut:5},
   {id:"misaki", name:"舟木 信也", age:57, sex:"M", style:"総合格闘技（ハイブリッド系）", role:"黎明期レジェンド／穏やかな重鎮・発信者", debut:5},
