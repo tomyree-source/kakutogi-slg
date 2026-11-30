@@ -25,7 +25,7 @@ const WEEKS_PER_YEAR = 48;
 // ---------- プレイヤーの声（第72節）: バージョン管理・CLASH投稿・いいね ----------
 // 受け皿は2層: (1)ゲーム内CLASH投稿といいね（👍反応）は端末内 localStorage に保存
 // (2)全体の集計（人気投票・コメント）は Googleフォーム。投稿パネルの「開発にも送る」から送る
-const GAME_VERSION = "2.25";
+const GAME_VERSION = "2.35";
 const FEEDBACK_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSdlIsptOWafNjikDixHtq6LTfnVsxE-XQMdapOLRBf5poeuYQ/viewform";
 const LIKES_KEY = "kakutogi_likes_v1";
 const POSTS_KEY = "kakutogi_posts_v1";
@@ -159,7 +159,7 @@ function episodeLabel(id){
       return id;
     }
   }
-  for (const book of [typeof STORY_CH1 !== "undefined" ? STORY_CH1 : null, typeof STORY_CH2 !== "undefined" ? STORY_CH2 : null, typeof STORY_CH3 !== "undefined" ? STORY_CH3 : null, typeof STORY_CH4 !== "undefined" ? STORY_CH4 : null]){
+  for (const book of [typeof STORY_CH1 !== "undefined" ? STORY_CH1 : null, typeof STORY_CH2 !== "undefined" ? STORY_CH2 : null, typeof STORY_CH3 !== "undefined" ? STORY_CH3 : null, typeof STORY_CH4 !== "undefined" ? STORY_CH4 : null, typeof STORY_CH5 !== "undefined" ? STORY_CH5 : null]){
     if (book && book[id]){
       if (book[id].title) return book[id].title;
       const t = firstStepText(book[id].steps);
@@ -242,7 +242,7 @@ short: {entries: 0, wins: 0, titles: 0, years: {}, auditionDone: false, lastOffe
 medit: {naikou: 0, hensa: 0, sessions: 0, streak: 0, lastWeek: -9, lastDecayWeek: -9, guided: 0, solo: 0, firedStage: 0, peakStage: 0, restUntil: 0, recovered: 0, titles: {}},
 flags: {}, record: {fouls:0, anki:0, works:0, matches:0, wins:0, cups:0, debates:0, debateWins:0, streetWins:0, finWins:0, seminars:0, winStreak:0, bestWinStreak:0, tenkaIn:0, tenkaTitles:0},
 seminarCd: 0, lastRandomWeek: -9, poolUsed: [], beatsDone: {}, seenEvents: {},
-chapter1Clear: false, chapter2Clear: false, chapter3Clear: false, chapter4Clear: false, startedAt: Date.now(),
+chapter1Clear: false, chapter2Clear: false, chapter3Clear: false, chapter4Clear: false, chapter5Clear: false, startedAt: Date.now(),
 };
 }
 function ensureStateCompat(){
@@ -266,6 +266,7 @@ function ensureStateCompat(){
   if (!S.styleExp) S.styleExp = {};
   if (S.chapter3Clear == null) S.chapter3Clear = false;
   if (S.chapter4Clear == null) S.chapter4Clear = false;
+  if (S.chapter5Clear == null) S.chapter5Clear = false; // 第169節: 第5章クリアフラグ（v2.34以前のセーブでは未定義のため初期化）
   if (S.flags.chinKishiCount == null) S.flags.chinKishiCount = 0; // 第110節: 「チン騎士」擁護カウンタ（旧セーブでは未定義のため初期化）
   if (!S.flags.chal || typeof S.flags.chal !== "object") S.flags.chal = {}; // 第114節: 挑戦試合の相手別戦績（旧セーブでは未定義のため初期化）
   // 第138節: 彼女ライフイベントの状態（v1.97以前のセーブでは未定義のため初期化し、既存の交際相手を引き継ぐ）
@@ -503,7 +504,7 @@ function startScene(steps, onDone, likeId){
   sceneAdvance();
 }
 function startSceneById(id){
-  const sc = STORY_CH1[id] || (typeof STORY_CH2 !== "undefined" ? STORY_CH2[id] : null) || (typeof STORY_CH3 !== "undefined" ? STORY_CH3[id] : null) || (typeof STORY_CH4 !== "undefined" ? STORY_CH4[id] : null);
+  const sc = STORY_CH1[id] || (typeof STORY_CH2 !== "undefined" ? STORY_CH2[id] : null) || (typeof STORY_CH3 !== "undefined" ? STORY_CH3[id] : null) || (typeof STORY_CH4 !== "undefined" ? STORY_CH4[id] : null) || (typeof STORY_CH5 !== "undefined" ? STORY_CH5[id] : null);
   if (!sc){ goWeek(); return; }
   startScene(sc.steps, null, id);
 }
@@ -2417,7 +2418,7 @@ function abroadEligible(){
   return lv >= S.flags.abroadOfferLv + 2; // 見送った場合は、主・流儀が2レベル上がるごとに再提示
 }
 function nextBeatAbsWeek(){
-  const allBeats = BEATS.concat(typeof BEATS_CH2 !== "undefined" ? BEATS_CH2 : [], typeof BEATS_CH3 !== "undefined" ? BEATS_CH3 : [], typeof BEATS_CH4 !== "undefined" ? BEATS_CH4 : []);
+  const allBeats = BEATS.concat(typeof BEATS_CH2 !== "undefined" ? BEATS_CH2 : [], typeof BEATS_CH3 !== "undefined" ? BEATS_CH3 : [], typeof BEATS_CH4 !== "undefined" ? BEATS_CH4 : [], typeof BEATS_CH5 !== "undefined" ? BEATS_CH5 : []);
   let best = Infinity;
   for (const b of allBeats){ if (b.week > S.absWeek && !S.beatsDone[b.week + ":" + b.id]) best = Math.min(best, b.week); }
   return best;
@@ -2682,6 +2683,9 @@ function sceneAdvance(){
     if (st.endChapter4){ if (typeof uraChapter4EndCheck === "function" && uraChapter4EndCheck()) return; chapter4EndScreen(); return; } // 第139節: 裏EDの特別シーンを先に挟む
     if (st.endChapter4retire){ chapter4RetireScreen(); return; }
     if (st.ch4skip){ __ch4Skip(); return; }
+    if (st.endChapter5){ chapter5EndScreen(); return; }
+    if (st.endChapter5retire){ chapter5RetireScreen(); return; }
+    if (st.ch5skip){ __ch5Skip(); return; }
     if (st.warWinM){ dojoWarResultMamiya(true); continue; }
     if (st.warLoseM){ dojoWarResultMamiya(false); continue; }
     if (st.dopeVerdict){ UI.queue = dopeVerdictLines().concat(UI.queue); continue; }
@@ -2943,7 +2947,7 @@ function goWeek(){
     startScene(abroadOfferSteps(), null, "abroad_offer");
     return;
   }
-  const allBeats = BEATS.concat(typeof BEATS_CH2 !== "undefined" ? BEATS_CH2 : [], typeof BEATS_CH3 !== "undefined" ? BEATS_CH3 : [], typeof BEATS_CH4 !== "undefined" ? BEATS_CH4 : []);
+  const allBeats = BEATS.concat(typeof BEATS_CH2 !== "undefined" ? BEATS_CH2 : [], typeof BEATS_CH3 !== "undefined" ? BEATS_CH3 : [], typeof BEATS_CH4 !== "undefined" ? BEATS_CH4 : [], typeof BEATS_CH5 !== "undefined" ? BEATS_CH5 : []);
   let beat = allBeats.find(b => b.week === S.absWeek && !S.beatsDone[b.week + ":" + b.id]);
   if (!beat){
     // 第142節: 週単位のジャンプ（年次スキップ・勾留など）で固定ビートの週を跨ぐと、そのビートが
@@ -3060,6 +3064,32 @@ function pickCh4Event(){
   }
   return null;
 }
+// 第5章専用プールの抽選（story-ch5.js の CH5_* プール。第4章の pickCh4Event と同方式）
+// 裏ルート第5章フック（uraTopReady 到達時）は最優先で発火させる
+function pickCh5Event(){
+  if (typeof CH5_URA_TOP_EVENT !== "undefined" && S.flags.uraTopReady && S.ura && S.ura.active && !S.ura.quit && !S.seenEvents["ch5_ura_top"]){
+    S.seenEvents["ch5_ura_top"] = S.absWeek; logEventFire("ura", CH5_URA_TOP_EVENT); return CH5_URA_TOP_EVENT;
+  }
+  const yw = ((S.absWeek - 1) % WEEKS_PER_YEAR) + 1;
+  const yearIdx = Math.floor((S.absWeek - 1) / WEEKS_PER_YEAR);
+  if (typeof CH5_SEASONAL_EVENTS !== "undefined"){
+    const seasonCount = Object.keys(S.seenEvents).filter(k => k.indexOf("season5:") === 0 && k.endsWith(":" + yearIdx)).length;
+    if (seasonCount < 2){
+      const sc = CH5_SEASONAL_EVENTS.filter(e => eventEligible(e) && yw >= e.window[0] && yw <= e.window[1] && !S.seenEvents["season5:" + e.id + ":" + yearIdx]);
+      if (sc.length && _rng() < 0.55){ const e = sc[rnd(sc.length - 1)]; S.seenEvents["season5:" + e.id + ":" + yearIdx] = S.absWeek; logEventFire("season5", e); return e; }
+    }
+  }
+  if (S.absWeek - S.lastRandomWeek < 2) return null;
+  if (typeof CH5_STUDENT_DRAMA !== "undefined"){
+    const dc = CH5_STUDENT_DRAMA.filter(e => eventEligible(e) && !S.seenEvents[e.id]);
+    if (dc.length && _rng() < 0.30){ const e = pickWeighted(dc); S.seenEvents[e.id] = S.absWeek; logEventFire("student5", e); return e; }
+  }
+  if (typeof CH5_WEEK_EVENTS !== "undefined"){
+    const vc = CH5_WEEK_EVENTS.filter(e => eventEligible(e) && !S.seenEvents[e.id]);
+    if (vc.length && _rng() < 0.32){ const e = pickWeighted(vc); S.seenEvents[e.id] = S.absWeek; logEventFire(e.category, e); return e; }
+  }
+  return null;
+}
 // 第90節: 一夏の対面要求騒動の開始季節（初夏〜夏の終わり。1年の週番号で判定する）
 function isFoilSeason(){ const yw = ((S.absWeek - 1) % WEEKS_PER_YEAR) + 1; return yw >= 21 && yw <= 36; }
 // 週末イベント抽選（ワンパターン対策・第39/40節）: 季節（年最大2本）→生徒ドラマ→共通プールV2→従来プールの順
@@ -3067,6 +3097,7 @@ function pickEndWeekEvent(){
   ensureStateCompat();
   if (S.chapter === 3){ const e3 = pickCh3Event(); if (e3) return e3; }
   if (S.chapter === 4){ const e4 = pickCh4Event(); if (e4) return e4; }
+  if (S.chapter === 5){ const e5 = pickCh5Event(); if (e5) return e5; }
   // 第46・47節: 匿名掲示板の連鎖（書く→身バレ→裁判→道場への乗り込み）。フラグと週数で段階発火し、1周で完結する
   if (typeof CHAIN_EVENTS !== "undefined"){
     let chainEv = null;
@@ -3339,7 +3370,7 @@ function doAction(act){
     S.fatigue = clamp(S.fatigue + 14, 0, 100);
     const mainLv = styleLv(S.mainStyle);
     // 第86節: 円熟期はセミナー集客効率が全章最高（×1.2）。Lv9以上は「遠方から生徒が来る」高額セミナー（単価と集客が跳ね上がる）、Lv10はその頂点
-    let guests = Math.min(40, Math.max(0, Math.round((2 + S.attention * 0.8 + fameTotal() * 0.5 + S.stats.teach * 0.7) * randf(0.7, 1.3) * (S.flags.abroadDone ? 1.3 : 1) * (S.chapter >= 4 ? 1.2 : 1) * (mainLv >= 9 ? 1.3 : 1))));
+    let guests = Math.min(40, Math.max(0, Math.round((2 + S.attention * 0.8 + fameTotal() * 0.5 + S.stats.teach * 0.7) * randf(0.7, 1.3) * (S.flags.abroadDone ? 1.3 : 1) * (S.chapter >= 5 ? 1.3 : S.chapter >= 4 ? 1.2 : 1) * (mainLv >= 9 ? 1.3 : 1))));
     // 第86節: 第4章からはセミナー会場費がかかる（支出の山）
     let venueFee = 0;
     if (S.chapter >= 4){ venueFee = 30000; S.money -= venueFee; }
@@ -3437,9 +3468,9 @@ function renderCarePick(){
     '<button class="btn ghost" data-back="1">戻る</button></div>';
   $("main").querySelector("[data-back]").addEventListener("click", renderWeek);
   $("main").querySelectorAll("[data-care]").forEach(b => b.addEventListener("click", () => {
-    if (b.dataset.care === "rest"){ S.fatigue = clamp(S.fatigue - (S.chapter >= 4 ? 32 : 45), 0, 100); toast(S.chapter >= 4 ? "しっかり休んだ（40代の回復は、若い頃よりゆっくりだ）" : "しっかり休んだ"); }
+    if (b.dataset.care === "rest"){ S.fatigue = clamp(S.fatigue - (S.chapter >= 5 ? 26 : S.chapter >= 4 ? 32 : 45), 0, 100); toast(S.chapter >= 5 ? "しっかり休んだ（50代の回復は、さらにゆっくりだ）" : S.chapter >= 4 ? "しっかり休んだ（40代の回復は、若い頃よりゆっくりだ）" : "しっかり休んだ"); }
     else {
-      S.fatigue = clamp(S.fatigue - (S.chapter >= 4 ? 22 : 30), 0, 100);
+      S.fatigue = clamp(S.fatigue - (S.chapter >= 5 ? 18 : S.chapter >= 4 ? 22 : 30), 0, 100);
       let heal = S.flags.carePro ? 2 : 1;
       if (S.flags.carePro){ if (S.money >= 8000){ S.money -= 8000; } else { heal = 1; toast("治療費が足りず、簡易ケアになった", true); } }
       for (const p of ["leg","arm","core","head"]){ while (heal > 0 && S.dmg[p] > 0){ S.dmg[p]--; heal--; } }
@@ -4120,7 +4151,7 @@ function doFinishBattle(win){
   if (win){ S.record.wins++; S.record.winStreak = (S.record.winStreak || 0) + 1; S.record.bestWinStreak = Math.max(S.record.bestWinStreak || 0, S.record.winStreak); }
   else S.record.winStreak = 0;
   // 第86節: 円熟期は連戦の代償が重い（試合後の疲労増）
-  S.fatigue = clamp(S.fatigue + (S.chapter >= 4 ? 18 : 12), 0, 100);
+  S.fatigue = clamp(S.fatigue + (S.chapter >= 5 ? 22 : S.chapter >= 4 ? 18 : 12), 0, 100);
   let steps = win ? b.winSteps : b.loseSteps;
   // 第110節: 野次が飛んだ女子戦（相手は女性キャスト本人）に勝つと、試合後に擁護を投稿する後日談が差し込まれる。
   // 二つ名「チン騎士」取得後は、後日談そのものが「時々」だけになる（毎試合は差し込まない）
@@ -4564,7 +4595,7 @@ for (let y = 0; y < yearIdx; y++){ if (!S.flags.tenkaDone[y]) S.flags.tenkaDone[
 if (S.flags.tenkaDone[yearIdx]) return false;
 if (S.flags.retiredEnding) return false;
 const yw = ((S.absWeek - 1) % WEEKS_PER_YEAR) + 1;
-const allBeats = BEATS.concat(typeof BEATS_CH2!== "undefined"? BEATS_CH2: [], typeof BEATS_CH3!== "undefined"? BEATS_CH3: [], typeof BEATS_CH4!== "undefined"? BEATS_CH4: []);
+const allBeats = BEATS.concat(typeof BEATS_CH2!== "undefined"? BEATS_CH2: [], typeof BEATS_CH3!== "undefined"? BEATS_CH3: [], typeof BEATS_CH4!== "undefined"? BEATS_CH4: [], typeof BEATS_CH5!== "undefined"? BEATS_CH5: []);
 const beat = allBeats.find(b => b.week === S.absWeek &&!S.beatsDone[b.week + ":" + b.id]);
 const isSkipBeat =!!(beat && /yearskip/.test(beat.id));
 if (yw < 44 &&!isSkipBeat) return false;
@@ -4753,7 +4784,7 @@ function hud(){
   const h = $("hud"); if (!h || !S) return;
   h.classList.remove("hidden");
   $("hud-age").textContent = S.age + "歳";
-  $("hud-chapter").textContent = S.chapter === 4 ? "第4章 円熟期" : S.chapter === 3 ? "第3章 全盛期" : S.chapter === 2 ? "第2章 全盛前夜" : "第1章 青年期";
+  $("hud-chapter").textContent = S.chapter === 5 ? "第5章 師範期" : S.chapter === 4 ? "第4章 円熟期" : S.chapter === 3 ? "第3章 全盛期" : S.chapter === 2 ? "第2章 全盛前夜" : "第1章 青年期";
   $("hud-fame").textContent = fameTotal() + "（" + fameRank() + "）";
   $("hud-sei").textContent = S.sei;
   $("hud-aku").textContent = S.aku;
@@ -4811,8 +4842,11 @@ function renderTitle(){
 }
 function resumeFromSave(){
   if (S.flags && S.flags.uraBadEnd && typeof showUraBadEnd === "function"){ showUraBadEnd(S.flags.uraBadEnd); return; } // 第139節: 裏ルートのバッドエンド画面を再表示
-  if (S.flags && S.flags.retiredEnding && S.chapter >= 4 && typeof chapter4RetireScreen === "function") chapter4RetireScreen();
+  if (S.flags && S.flags.retiredEnding && S.chapter >= 5 && typeof chapter5RetireScreen === "function") chapter5RetireScreen();
+  else if (S.flags && S.flags.retiredEnding && S.chapter >= 4 && typeof chapter4RetireScreen === "function") chapter4RetireScreen();
   else if (S.flags && S.flags.retiredEnding && typeof retireEndScreen === "function") retireEndScreen();
+  else if (S.chapter5Clear && typeof chapter5EndScreen === "function") chapter5EndScreen();
+  else if (S.chapter === 5) goWeek();
   else if (S.chapter4Clear && typeof chapter4EndScreen === "function") chapter4EndScreen();
   else if (S.chapter === 4) goWeek();
   else if (S.chapter3Clear && typeof chapter3EndScreen === "function") chapter3EndScreen();
@@ -4896,9 +4930,25 @@ if (typeof chapter3EndScreen === "function" && typeof startChapter4 === "functio
   };
 }
 
+// ---------- 第4章終了画面への「第5章へ進む」導線（第169節。story-ch4.js は変更しないため、ここでラップして追加する） ----------
+if (typeof chapter4EndScreen === "function" && typeof startChapter5 === "function"){
+  const _origChapter4EndScreen = chapter4EndScreen;
+  chapter4EndScreen = function(){
+    _origChapter4EndScreen();
+    if (UI.screen !== "end") return;
+    const mainEl = $("main"); if (!mainEl || mainEl.querySelector("[data-auto='to-ch5']")) return;
+    const btn = document.createElement("button");
+    btn.className = "btn next"; btn.setAttribute("data-auto", "to-ch5"); btn.textContent = "第5章へ進む（50歳〜）";
+    btn.addEventListener("click", () => startChapter5());
+    const titleBtn = mainEl.querySelector("[data-auto='to-title']");
+    if (titleBtn) titleBtn.before(btn); else mainEl.appendChild(btn);
+  };
+}
+
 // ---------- 第86節: カメオ・あるあるを第4章でも発火可能にする（読み込み順の都合で game.js 側で実施） ----------
 if (typeof CAMEO_EVENTS !== "undefined"){
   CAMEO_EVENTS.forEach(e => { if (Array.isArray(e.chapters) && e.chapters.includes(3) && !e.chapters.includes(4)) e.chapters.push(4); });
+  CAMEO_EVENTS.forEach(e => { if (Array.isArray(e.chapters) && e.chapters.includes(4) && !e.chapters.includes(5)) e.chapters.push(5); }); // 第169節: 第5章でも発火可能にする
 }
 
 // ---------- 第98節: 第2章以降の終了画面へ自社おすすめ枠（エンディング後パネル）を追加（story側は変更しないため、ここでラップする） ----------
@@ -5255,6 +5305,7 @@ function uraHasFixedBeatThisWeek(){
   if (typeof BEATS_CH2 !== "undefined") lists.push(...BEATS_CH2);
   if (typeof BEATS_CH3 !== "undefined") lists.push(...BEATS_CH3);
   if (typeof BEATS_CH4 !== "undefined") lists.push(...BEATS_CH4);
+  if (typeof BEATS_CH5 !== "undefined") lists.push(...BEATS_CH5);
   return lists.some(b => b.week === S.absWeek && !S.beatsDone[b.week + ":" + b.id]);
 }
 function uraShoulderRearrestSteps(){
@@ -5963,6 +6014,7 @@ window.__gameTest = {
   romanceStage: id => romanceStageOf(id),
   romancePick: () => renderRomancePick(),
   startChapter4: () => { if (typeof startChapter4 === "function") startChapter4(); },
+  startChapter5: () => { if (typeof startChapter5 === "function") startChapter5(); },
   // 第143節: 瞑想・立禅＋偏差の検証フック
   medit: () => S.medit,
   meditSet: patch => { const M = meditEnsure(); Object.assign(M, patch || {}); return M; },
@@ -5986,6 +6038,7 @@ window.__gameTest = {
   pools: () => ({ v2: (typeof WEEK_EVENTS_V2 !== "undefined" ? WEEK_EVENTS_V2 : []).map(e => ({id:e.id, category:e.category})), student: (typeof STUDENT_DRAMA_EVENTS !== "undefined" ? STUDENT_DRAMA_EVENTS : []).map(e => e.id), seasonal: (typeof SEASONAL_EVENTS !== "undefined" ? SEASONAL_EVENTS : []).map(e => e.id),
     ch3week: (typeof CH3_WEEK_EVENTS !== "undefined" ? CH3_WEEK_EVENTS : []).map(e => ({id:e.id, category:e.category})), ch3student: (typeof CH3_STUDENT_DRAMA !== "undefined" ? CH3_STUDENT_DRAMA : []).map(e => e.id), ch3seasonal: (typeof CH3_SEASONAL_EVENTS !== "undefined" ? CH3_SEASONAL_EVENTS : []).map(e => e.id),
     ch4week: (typeof CH4_WEEK_EVENTS !== "undefined" ? CH4_WEEK_EVENTS : []).map(e => ({id:e.id, category:e.category})), ch4student: (typeof CH4_STUDENT_DRAMA !== "undefined" ? CH4_STUDENT_DRAMA : []).map(e => e.id), ch4seasonal: (typeof CH4_SEASONAL_EVENTS !== "undefined" ? CH4_SEASONAL_EVENTS : []).map(e => e.id), beats4: (typeof BEATS_CH4 !== "undefined" ? BEATS_CH4 : []).map(b => b.id),
+    ch5week: (typeof CH5_WEEK_EVENTS !== "undefined" ? CH5_WEEK_EVENTS : []).map(e => ({id:e.id, category:e.category})), ch5student: (typeof CH5_STUDENT_DRAMA !== "undefined" ? CH5_STUDENT_DRAMA : []).map(e => e.id), ch5seasonal: (typeof CH5_SEASONAL_EVENTS !== "undefined" ? CH5_SEASONAL_EVENTS : []).map(e => e.id), beats5: (typeof BEATS_CH5 !== "undefined" ? BEATS_CH5 : []).map(b => b.id),
     debates: (typeof DEBATE_POOL !== "undefined" ? DEBATE_POOL : []).map(d => d.id), debateEvents: (typeof DEBATE_EVENTS !== "undefined" ? DEBATE_EVENTS : []).map(e => e.id),
     special: (typeof SPECIAL_EVENTS !== "undefined" ? SPECIAL_EVENTS : []).map(e => e.id), chain: (typeof CHAIN_EVENTS !== "undefined" ? CHAIN_EVENTS : []).map(e => e.id),
     cameos: (typeof CAMEO_EVENTS !== "undefined" ? CAMEO_EVENTS : []).map(e => ({id:e.id, category:e.category, chapters:e.chapters})) }),
@@ -6001,14 +6054,15 @@ window.__gameTest = {
   const ch2test = q.has("ch2test");
   const ch3test = q.has("ch3test");
   const ch4test = q.has("ch4test");
-  const CLICK_LIMIT = ch4test ? 300000 : ch3test ? 150000 : ch2test ? 80000 : 20000;
+  const ch5test = q.has("ch5test");
+  const CLICK_LIMIT = ch5test ? 450000 : ch4test ? 300000 : ch3test ? 150000 : ch2test ? 80000 : 20000;
   let clicks = 0, cycle = 0;
   const finish = (ok, why) => {
     clearInterval(timer);
     const res = { ok, why: why || "", screen: UI.screen, absWeek: S ? S.absWeek : 0, age: S ? S.age : 0, chapter: S ? S.chapter : 0,
       fame: S ? fameTotal() : 0, sei: S ? S.sei : 0, aku: S ? S.aku : 0, students: S ? S.students.length : 0,
       mainLv: S ? styleLv(S.mainStyle) : 0, money: S ? S.money : 0, partner: S ? S.partner : null,
-      chapter1Clear: S ? S.chapter1Clear : false, chapter2Clear: S ? !!S.chapter2Clear : false, chapter3Clear: S ? !!S.chapter3Clear : false, chapter4Clear: S ? !!S.chapter4Clear : false,
+      chapter1Clear: S ? S.chapter1Clear : false, chapter2Clear: S ? !!S.chapter2Clear : false, chapter3Clear: S ? !!S.chapter3Clear : false, chapter4Clear: S ? !!S.chapter4Clear : false, chapter5Clear: S ? !!S.chapter5Clear : false,
       retired: S ? !!(S.flags && S.flags.retiredEnding) : false, dopeUsed: S ? (S.flags.dopeUsed || 0) : 0, oldWounds: S ? (S.flags.oldWounds || {}) : {},
       met: S ? S.met : [], record: S ? S.record : null, clicks, errors: window.__errors,
       eventLog: window.__eventLog || [], seenEvents: S ? Object.keys(S.seenEvents || {}) : [],
@@ -6023,6 +6077,26 @@ window.__gameTest = {
       clicks++;
       if (clicks > CLICK_LIMIT) return finish(false, "ステップ上限到達");
       if (UI.screen === "end"){
+        if (ch5test && S && !S.chapter5Clear && !(S.flags && S.flags.retiredEnding)){
+          if (!S.chapter2Clear){
+            const b2 = $("main").querySelector("[data-auto='to-ch2']");
+            if (b2){ b2.click(); return; }
+            return finish(false, "第2章へのボタンが見つからない");
+          }
+          if (!S.chapter3Clear){
+            const b3 = $("main").querySelector("[data-auto='to-ch3']");
+            if (b3){ b3.click(); return; }
+            return finish(false, "第3章へのボタンが見つからない");
+          }
+          if (!S.chapter4Clear){
+            const b4 = $("main").querySelector("[data-auto='to-ch4']");
+            if (b4){ b4.click(); return; }
+            return finish(false, "第4章へのボタンが見つからない");
+          }
+          const b5 = $("main").querySelector("[data-auto='to-ch5']");
+          if (b5){ b5.click(); return; }
+          return finish(false, "第5章へのボタンが見つからない");
+        }
         if (ch4test && S && !S.chapter4Clear && !(S.flags && S.flags.retiredEnding)){
           if (!S.chapter2Clear){
             const b2 = $("main").querySelector("[data-auto='to-ch2']");
@@ -6066,7 +6140,7 @@ window.__gameTest = {
       if (UI.screen === "scene"){
         const ch = main.querySelectorAll("[data-choice]");
         if (ch.length){
-          if (ch3test || ch4test){ const cont = Array.from(ch).find(b => b.textContent.includes("現役を続ける")); if (cont){ cont.click(); return; } }
+          if (ch3test || ch4test || ch5test){ const cont = Array.from(ch).find(b => b.textContent.includes("現役を続ける")); if (cont){ cont.click(); return; } }
           ch[cycle++ % ch.length].click(); return;
         }
         const nx = main.querySelector("[data-auto='next']"); if (nx) nx.click();
