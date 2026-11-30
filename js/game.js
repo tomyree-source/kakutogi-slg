@@ -19,13 +19,13 @@ const FAME_RANKS = ["無名", "近所で有名", "配信で話題", "流派の�
 const FAME_THRESHOLDS = [0, 5, 12, 22, 35];
 const STUDENT_CAP = [3, 6, 10, 16, 24];
 const MONTHLY_BILLS = 120000; // 家賃45,000＋生活費75,000（第142節: 案A実勢化）
-const TUITION = 10000; // 生徒1人の月謝（第142節: 実勢化）
+const TUITION = 12000; // 生徒1人の月謝（第142節: 実勢化。v2.56で12,000円へ微調整: 第2章の道場賃料との収支差を緩和）
 const WEEKS_PER_YEAR = 48;
 
 // ---------- プレイヤーの声（第72節）: バージョン管理・CLASH投稿・いいね ----------
 // 受け皿は2層: (1)ゲーム内CLASH投稿といいね（👍反応）は端末内 localStorage に保存
 // (2)全体の集計（人気投票・コメント）は Googleフォーム。投稿パネルの「開発にも送る」から送る
-const GAME_VERSION = "2.55";
+const GAME_VERSION = "2.56";
 const FEEDBACK_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSdlIsptOWafNjikDixHtq6LTfnVsxE-XQMdapOLRBf5poeuYQ/viewform";
 const LIKES_KEY = "kakutogi_likes_v1";
 const POSTS_KEY = "kakutogi_posts_v1";
@@ -435,7 +435,7 @@ if (fx.sei){ S.sei = Math.max(0, S.sei + fx.sei); notes.push(fx.sei > 0? "清名
 if (fx.aku){ S.aku = Math.max(0, S.aku + fx.aku); notes.push(fx.aku > 0? "悪名が上がった": "悪名が下がった");}
 if (fx.attention){ S.attention = clamp(S.attention + fx.attention, 0, 60); notes.push("注目度 " + (fx.attention > 0? "↑": "↓"));}
 if (fx.expMain && S.mainStyle!= null){ gainStyleExp(S.mainStyle, fx.expMain, notes);}
-if (fx.stat){ for (const k in fx.stat){ S.stats[k] = Math.round((S.stats[k] + fx.stat[k]) * 10) / 10;}}
+if (fx.stat){ for (const k in fx.stat){ addStat(k, fx.stat[k]); }}
 if (fx.dmg){ for (const p in fx.dmg){ S.dmg[p] = clamp(S.dmg[p] + fx.dmg[p], 0, 3); if (fx.dmg[p] > 0) notes.push("部位ダメージ：" + ({arm:"腕", leg:"脚", core:"体幹", head:"頭"})[p] + " が悪化した"); if (fx.dmg[p] < 0) notes.push("部位ダメージが回復した");}}
 if (fx.flags){ Object.assign(S.flags, fx.flags);}
 if (fx.douhan){ S.flags.douhanScore = (S.flags.douhanScore || 0) + fx.douhan; notes.push(fx.douhan > 0 ? "ユイの評価が上がった" : fx.douhan < 0 ? "ユイの評価が下がった" : "ユイの評価は変わらなかった");}
@@ -3506,7 +3506,11 @@ function endWeek(){
 }
 
 // ---------- 週間行動 ----------
-function growStat(k, v){ S.stats[k] = Math.round((S.stats[k] + v) * 10) / 10; }
+// バランス調整（v2.56）: 能力値の伸びは、現在の値が高いほど鈍る（若い頃はぐんぐん伸び、円熟期は「磨く」段階へ）。
+// プレイヤーの火力だけが際限なく伸びて中盤以降の試合が一方的になる問題への対処。マイナス方向の変化には適用しない。
+function statGainFactor(cur){ return cur >= 50 ? 0.25 : cur >= 30 ? 0.45 : cur >= 15 ? 0.7 : 1; }
+function addStat(k, v){ const cur = S.stats[k] || 0; const eff = v > 0 ? v * statGainFactor(cur) : v; S.stats[k] = Math.round((cur + eff) * 10) / 10; }
+function growStat(k, v){ addStat(k, v); }
 function doAction(act){
   const notes = [];
   // 第132節: 夜逃げの潜伏中は表舞台の活動ができない（挑戦・セミナー・コラボ・道場指導）
@@ -3549,7 +3553,7 @@ function doAction(act){
     afterAction(notes); return;
   }
   if (act === "teach"){
-    let base = S.students.length > 0 ? 10000 + S.students.length * 2500 : 8000;
+    let base = S.students.length > 0 ? 10000 + S.students.length * 3000 : 8000; // v2.56: 生徒1人あたり 2,500→3,000円（指導収入の微増）
     // 第86節: Lv9「指導の高み」では師範代行・高額指導が可能になり、指導収入が跳ね上がる
     const lv9teach = styleLv(S.mainStyle) >= 9;
     if (lv9teach) base = Math.round(base * 1.5);
@@ -3565,7 +3569,7 @@ function doAction(act){
     S.fatigue = clamp(S.fatigue + 14, 0, 100);
     const mainLv = styleLv(S.mainStyle);
     // 第86節: 円熟期はセミナー集客効率が全章最高（×1.2）。Lv9以上は「遠方から生徒が来る」高額セミナー（単価と集客が跳ね上がる）、Lv10はその頂点
-    let guests = Math.min(40, Math.max(0, Math.round((2 + S.attention * 0.8 + fameTotal() * 0.5 + S.stats.teach * 0.7) * randf(0.7, 1.3) * (S.flags.abroadDone ? 1.3 : 1) * (S.chapter >= 7 ? 1.5 : S.chapter >= 6 ? 1.4 : S.chapter >= 5 ? 1.3 : S.chapter >= 4 ? 1.2 : 1) * (mainLv >= 9 ? 1.3 : 1))));
+    let guests = Math.min(40, Math.max(0, Math.round((2 + S.attention * 0.8 + fameTotal() * 0.4 + S.stats.teach * 0.7) * randf(0.7, 1.3) * (S.flags.abroadDone ? 1.3 : 1) * (S.chapter >= 7 ? 1.5 : S.chapter >= 6 ? 1.4 : S.chapter >= 5 ? 1.3 : S.chapter >= 4 ? 1.2 : 1) * (mainLv >= 9 ? 1.3 : 1)))); // v2.56: 名声の集客係数 0.5→0.4（後半の集客が上限に張り付き続ける状態を緩和）
     // 第86節: 第4章からはセミナー会場費がかかる（支出の山）
     let venueFee = 0;
     if (S.chapter >= 4){ venueFee = 30000; S.money -= venueFee; }
@@ -3634,11 +3638,12 @@ function renderCollabPick(){
 }
 function renderBaitoPick(){
   hud();
+  // v2.56: バイト賃金を約1割引き上げ（34,000→38,000円ほか）。第2章以降の固定費との差をわずかに緩和
   const jobs = [
-    ["warehouse", "倉庫ピッキング", "+34,000円。体力は付くが脚に来る"],
-    ["security", "警備バイト", "+38,000円。事件の解決で顔が売れることも"],
-    ["setup", "大会の設営バイト", "+36,000円。会場の下見と情報が手に入る"],
-    ["harbor", "港湾の砂袋運び", "+45,000円。賃金は良いが重労働。昔の古豪も港で砂袋を担いで体を作ったそうだ"],
+    ["warehouse", "倉庫ピッキング", "+38,000円。体力は付くが脚に来る"],
+    ["security", "警備バイト", "+42,000円。事件の解決で顔が売れることも"],
+    ["setup", "大会の設営バイト", "+40,000円。会場の下見と情報が手に入る"],
+    ["harbor", "港湾の砂袋運び", "+50,000円。賃金は良いが重労働。昔の古豪も港で砂袋を担いで体を作ったそうだ"],
   ];
   $("main").innerHTML = '<div class="weekhead"><h2>バイトを選ぶ</h2></div><div class="actions">' +
     jobs.map(j => '<button class="btn act" data-job="' + j[0] + '"><b>' + j[1] + '</b><span>' + j[2] + "</span></button>").join("") +
@@ -3647,11 +3652,11 @@ function renderBaitoPick(){
   $("main").querySelectorAll("[data-job]").forEach(b => b.addEventListener("click", () => {
     const job = b.dataset.job; S.record.works++;
     S.fatigue = clamp(S.fatigue + 20, 0, 100);
-    if (job === "warehouse"){ S.money += 34000; growStat("endure", 0.2); if (_rng() < 0.3){ S.dmg.leg = clamp(S.dmg.leg + 1, 0, 3); toast("倉庫バイト +34,000円。脚に疲労が溜まった"); } else toast("倉庫バイト +34,000円"); }
-    if (job === "security"){ S.money += 38000; if (_rng() < 0.25){ S.sei += 1; S.attention += 1; toast("警備バイト +38,000円。小さな揉め事を収め、感謝された"); } else toast("警備バイト +38,000円"); }
-    if (job === "setup"){ S.money += 36000; growStat("read", 0.2); toast("設営バイト +36,000円。会場の動線と控室の様子が頭に入った"); }
+    if (job === "warehouse"){ S.money += 38000; growStat("endure", 0.2); if (_rng() < 0.3){ S.dmg.leg = clamp(S.dmg.leg + 1, 0, 3); toast("倉庫バイト +38,000円。脚に疲労が溜まった"); } else toast("倉庫バイト +38,000円"); }
+    if (job === "security"){ S.money += 42000; if (_rng() < 0.25){ S.sei += 1; S.attention += 1; toast("警備バイト +42,000円。小さな揉め事を収め、感謝された"); } else toast("警備バイト +42,000円"); }
+    if (job === "setup"){ S.money += 40000; growStat("read", 0.2); toast("設営バイト +40,000円。会場の動線と控室の様子が頭に入った"); }
     // 第117節: 港湾の砂袋運び。稼ぎながら鍛える古豪の型。賃金は最高額、疲労は共通分より重く、耐久が伸びる。担ぎすぎると腰に来る
-    if (job === "harbor"){ S.money += 45000; S.fatigue = clamp(S.fatigue + 8, 0, 100); growStat("endure", 0.3); if (_rng() < 0.25){ S.dmg.core = clamp(S.dmg.core + 1, 0, 3); toast("港湾バイト +45,000円。担ぎすぎて腰に来た"); } else toast("港湾バイト +45,000円。砂袋を担いだ分だけ、体が作られた"); }
+    if (job === "harbor"){ S.money += 50000; S.fatigue = clamp(S.fatigue + 8, 0, 100); growStat("endure", 0.3); if (_rng() < 0.25){ S.dmg.core = clamp(S.dmg.core + 1, 0, 3); toast("港湾バイト +50,000円。担ぎすぎて腰に来た"); } else toast("港湾バイト +50,000円。砂袋を担いだ分だけ、体が作られた"); }
     afterAction([]);
   }));
 }
@@ -3943,6 +3948,25 @@ function resolveBattleDef(id){
   // 未定義バトルのフォールバック（hp/power が NaN だと試合が永遠に終わらないため、汎用定義で受ける）
   if (typeof def.hp !== "number" || typeof def.power !== "number"){
     Object.assign(def, {title: def.title || "指名試合", enemyName: def.enemyName || "挑戦者", hp: 120, power: 12, mode: "match", foul: false, comments: def.comments || []});
+  }
+  // バランス調整（v2.56）: 章が進むほど物語の相手も強くなる（章・格付けに応じた配分）。
+  // 静的定義の伸び（第1章 hp45〜112 → 最終戦 hp210）に対し、プレイヤーの能力値は際限なく伸び、
+  // 第3章以降の決勝・本戦が全方針で全勝になっていた（v2.55実測）ことへの対処。
+  // 対象は物語の試合（match／spar）。審査（exam）・街の揉め事（street）・短時間マッチ（short1）・
+  // 地下格闘技（ug）は対象外。挑戦（chal_）と裏の動的生成（ura_）は自前の計算式で強さが決まるため対象外。
+  // 弟子の試合（disciples／saotome_match）は軽い相手の役どころを保つため対象外。
+  // 天下一武道会（tenka_）は相手の格付けで強さが決まるため、伸びを半分に抑えて適用する。
+  if ((def.mode === "match" || def.mode === "spar") && id.indexOf("chal_") !== 0 && id.indexOf("ura_") !== 0
+      && id.indexOf("disciples") !== 0 && id.indexOf("saotome_match") !== 0){
+    const ch = S.chapter || 1;
+    if (ch >= 2){
+      // 配分: 本戦（match）が基準、組み手（spar）は本戦より軽く、天下一は格付け式のため最弱の伸び。
+      // 初回調整（hp×0.28/章・power+2/章）では第5〜7章の山場が全敗になったため、この配分へ緩めた（v2.56実測で再調整）。
+      const isTenka = id.indexOf("tenka_") === 0;
+      const sc = isTenka ? {hp: 0.11, pw: 0.75} : (def.mode === "spar" ? {hp: 0.16, pw: 1.0} : {hp: 0.20, pw: 1.25});
+      def.hp = Math.round(def.hp * (1 + sc.hp * (ch - 1)));
+      def.power = def.power + Math.round(sc.pw * (ch - 1));
+    }
   }
   return def;
 }
@@ -4337,6 +4361,7 @@ function finishBattle(win){
 function doFinishBattle(win){
   const b = UI.battle;
   ensureStateCompat();
+  if (window.__autotest) (window.__battleLog = window.__battleLog || []).push({id: b.def.id, mode: b.def.mode || "", win: !!win, ch: S.chapter});
   S.record.matches++;
   // 第74節: 反則で勝った試合では、相手が重い怪我を負うことがある（傷害ルートの火種。1周1回）
   // 第136節: 暗器で勝った試合も、相手が重傷で病院行きになる点で同種として同じ経路に乗せる
@@ -6293,6 +6318,11 @@ window.__gameTest = {
   _rng = mulberry32(Number(q.get("seed") || 42));
   const wantStyle = q.get("style") || "糸東流";
   const useFoul = q.get("foul") === "1";
+  // バランス計測用（v2.56）: policy=std（既定・従来動作）／baito（バイト中心）／ura（裏ルート志向）。
+  // 通常プレイには無関係（?autotest=1 のときだけ有効）。対戦ログは window.__battleLog に残す。
+  const policy = q.get("policy") || "std";
+  window.__autotest = true;
+  window.__battleLog = [];
   const ch2test = q.has("ch2test");
   const ch3test = q.has("ch3test");
   const ch4test = q.has("ch4test");
@@ -6311,7 +6341,10 @@ window.__gameTest = {
       met: S ? S.met : [], record: S ? S.record : null, clicks, errors: window.__errors,
       eventLog: window.__eventLog || [], seenEvents: S ? Object.keys(S.seenEvents || {}) : [],
       douhan: S ? {wear: S.flags.douhanWear || null, place: S.flags.douhanPlace || null, score: S.flags.douhanScore || 0} : null,
-      lastCounter: window.__lastCounter || null, counterCorrection: window.__lastCounterCorrection || null };
+      lastCounter: window.__lastCounter || null, counterCorrection: window.__lastCounterCorrection || null,
+      battleLog: window.__battleLog || [], endingId: S ? (S.flags.endingId || null) : null,
+      debt: S ? debtOf() : 0, debtTotal: S ? (S.flags.debtTotal || 0) : 0,
+      uraRank: S && S.ura ? (S.ura.rank || 0) : 0, uraActive: S && S.ura ? !!S.ura.active : false };
     const d = document.createElement("div"); d.id = "autotest-result";
     d.textContent = "AUTOTEST_RESULT " + JSON.stringify(res);
     document.body.appendChild(d);
@@ -6440,6 +6473,7 @@ window.__gameTest = {
         const ch = main.querySelectorAll("[data-choice]");
         if (ch.length){
           if (ch3test || ch4test || ch5test || ch6test || ch7test){ const cont = Array.from(ch).find(b => b.textContent.includes("現役を続ける")) || Array.from(ch).find(b => b.textContent.includes("最終戦に立つ")); if (cont){ cont.click(); return; } }
+          if (policy === "ura"){ const keys = ["裏の世界", "地下格闘技", "バウンサー", "裏の仕事", "抗争", "用心棒"]; const u = Array.from(ch).find(b => keys.some(k => b.textContent.includes(k))); if (u){ u.click(); return; } }
           ch[cycle++ % ch.length].click(); return;
         }
         const nx = main.querySelector("[data-auto='next']"); if (nx) nx.click();
@@ -6465,13 +6499,18 @@ window.__gameTest = {
         const job = main.querySelector("[data-job]"); if (job){ job.click(); return; }
         const care = main.querySelector("[data-care]"); if (care){ care.click(); return; }
         const route = main.querySelector("[data-route='self']"); if (route){ route.click(); return; }
+        // バランス計測用（v2.56）: 裏の仕事の選択画面では仕事そのものを選ぶ（「戻る」を押すと週画面と往復して進まなくなるため）
+        const urajob = main.querySelector("[data-urajob]"); if (urajob){ urajob.click(); return; }
+        const uraBtn = main.querySelector("[data-ura='ug'],[data-ura='bouncer']"); if (uraBtn){ uraBtn.click(); return; }
         const back = main.querySelector("[data-back]"); if (back){ back.click(); return; }
         let act = "train_main";
         // 第159節の検証で判明したハーネス側の弱点対策（ゲーム本体の仕様は変更しない）:
         // 勾留・潜伏・静養中は seminar／train_main 等が仕様どおり弾かれて週が進まず、
         // 決定論クリック（例: absWeek%7==0 で必ず seminar）が無限ループした。
         // これらの状態では常に実行できる care を選んで週を進める。
-        if (S.fatigue > 78 || (typeof inJail === "function" && inJail()) || (typeof inHiding === "function" && inHiding()) || (typeof meditResting === "function" && meditResting())) act = "care";
+        if (policy === "baito" && S.fatigue <= 78 && !(typeof inJail === "function" && inJail()) && !(typeof inHiding === "function" && inHiding()) && !(typeof meditResting === "function" && meditResting())) act = "baito";
+        else if (policy === "ura" && S.ura && S.ura.active && !S.ura.quit && S.fatigue <= 78 && S.absWeek % 2 === 0 && !(typeof inJail === "function" && inJail()) && !(typeof inHiding === "function" && inHiding()) && !(typeof meditResting === "function" && meditResting())) act = "ura";
+        else if (S.fatigue > 78 || (typeof inJail === "function" && inJail()) || (typeof inHiding === "function" && inHiding()) || (typeof meditResting === "function" && meditResting())) act = "care";
         else if (S.money < 15000 && S.absWeek % 3 !== 0) act = "baito";
         else if (S.absWeek % 11 === 0) act = "romance";
         else if (S.absWeek % 7 === 0) act = "seminar";

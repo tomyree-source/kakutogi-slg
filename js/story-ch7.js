@@ -32,14 +32,18 @@ startSceneById("ch7_intro");
 // 判定材料は既存の記録のみ: 最終戦の勝敗（flags.finalWin）／清名・悪名／純粋度 purity()／
 // バイト回数 record.works と借金の履歴 flags.debtTotal 等／弟子数・セミナー回数・所持金。
 // 優先順: 破門（悪名過多）→ 優勝時（ヒール戴冠→バイト戦士→純粋→混合）→ 敗北時（道場繁盛）。
+// バランス調整（v2.56）: 清名・悪名は1周で数百まで累積する（v2.55実測: 清名706〜772）ため、
+// 絶対差ベースの旧条件（悪名−清名>=35／悪名>清名）は到達不能だった。悪名の「比率」で判定する形へ再調整。
+// あわせてバイト戦士は「バイト回数25回」だけでは堅実プレイでも該当し全EDを吸収していたため、
+// 「バイト100回以上＋セミナー開催15回以下（道場経営に振り切っていない）」を条件に加えた。
 function ch7JudgeEnding(){
 const r = S.record || {};
 const win =!!(S.flags && S.flags.finalWin);
 const sei = S.sei || 0, aku = S.aku || 0;
-if (aku >= 70 && aku - sei >= 35) return {id:"hamon", title:"評判失墜 ― 破門", win:win};
+if (aku >= 150 && aku * 2 >= sei) return {id:"hamon", title:"評判失墜 ― 破門", win:win};
 if (win){
-if (aku > sei) return {id:"heel", title:"ヒール戴冠", win:win};
-if ((r.works || 0) >= 25 && ((S.flags.debtTotal || 0) >= 200000 || S.flags.nightFlightDone || S.flags.bankruptcyDone))
+if (aku >= 100 && aku * 4 >= sei) return {id:"heel", title:"ヒール戴冠", win:win};
+if ((r.works || 0) >= 100 && (r.seminars || 0) <= 15 && ((S.flags.debtTotal || 0) >= 200000 || S.flags.nightFlightDone || S.flags.bankruptcyDone))
 return {id:"baito", title:"バイト戦士の意地", win:win};
 if (purity() >= 65) return {id:"pure", title:"流派の頂点（純粋）", win:win};
 return {id:"mixed", title:"混合の頂点", win:win};
@@ -352,7 +356,7 @@ saotome_test7: {title:"最終章の試金石 vs 早乙女楓", enemyName:"早乙
 comments:["実況「育ち切った弟子が、師の最終戦の試金石になります！」","「世代交代か、師の意地か」","道場の全員が見守っている"]},
 asakura_spar7: {title:"セコンド確認の組み手 vs 朝倉唯", enemyName:"朝倉 唯", enemyStyleName:"ジークンドー", img:"asakura", hp:135, power:13, mode:"spar", foul:false,
 comments:["実況「最後の弟子との、静かな組み手です」","「セコンドの信頼は、組み手の中で作られる」","門下全員が見守っている"]},
-kuze_final: {title:"最終戦 vs 久世怜", enemyName:"久世 怜", enemyStyleName:"総合格闘技（MMA）", img:"kuze", hp:210, power:17, mode:"match", foul:true,
+kuze_final: {title:"最終戦 vs 久世怜", enemyName:"久世 怜", enemyStyleName:"総合格闘技（MMA）", img:"kuze", hp:160, power:14, mode:"match", foul:true, // v2.56: 基礎値を微調整（hp210→160／power17→14）。第7章は年齢係数×0.6・疲労・対策レベルで既に不利が積まれるため、章スケーリングとの合算で全敗になっていた（実測で段階調整）
 comments:["実況「70歳の挑戦者と、19歳の王者。51歳差の最終決戦です！」","セコンド（唯）「先生、距離は私が見ています！」","「読みと経験か、若さと総合力か」","観客席は静まり返っている"]},
 });
 
