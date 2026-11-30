@@ -57,6 +57,7 @@ const STORY_CH1 = {
 prologue_after_style: {
 title: "序章 {exam}",
 steps: [
+{ep:"scene-01"},
 {sp:"narr", t:"{style}。物心ついた頃から通った道が、今日、一つの形になろうとしている。"},
 {sp:"me", t:"（19歳。子供の頃は「強くなりたい」だけで良かった。でも今日の審査に受かれば、俺は「教える側」の入り口に立つ）"},
 {venueIntro: true},

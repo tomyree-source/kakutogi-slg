@@ -49,6 +49,7 @@ $("main").innerHTML = '<div class="endcard"><h2>早期エンディング ― 引
 '<div class="stext">' + color + '現役生活に、ここで幕を下ろした。記録：試合 ' + r.matches + "戦 " + r.wins + "勝 ／ 大会優勝 " + r.cups + "回 ／ 天下一武道会 優勝" + (r.tenkaTitles || 0) + "回・出場" + (r.tenkaIn || 0) + "回 ／ 反則 " + r.fouls + "回 ／ 暗器 " + (r.anki || 0) + "回 ／ バイト " + r.works + "回" + lifeRecordText() + (typeof uraRecordText === "function" ? uraRecordText() : "") + "。</div>" +
 '<div class="stext">名声 ' + fameTotal() + "（" + fameRank() + "）／ 清名" + S.sei + "・悪名" + S.aku + " ／ 道場生 " + S.students.length + "人 ／ " + (mainStyle()? mainStyle().name: "") + " Lv" + styleLv(S.mainStyle) + " ／ 純粋度 " + purity() + "%" + (S.partner? " ／ 共に歩む人：" + CAST_BY_ID[S.partner].name: "") + "</div>" +
 '<div class="stext">晩年の10年は、育てた人々に支えられ、挑まれながら戦った歳月だった。最後の弟子は巣立ち、門下はそれぞれの場所で戦い続けている。70歳の挑戦は選ばなかったが、それもまた一つの答えだ。' + (S.partner? CAST_BY_ID[S.partner].name + "と共に過ごす穏やかな日々と、時折顔を出す道場の笑い声。": "時折道場に顔を出し、次の世代の背中を押す日々。") + 'CLASHでは今も、時々あなたの名前が「晩年の達人」として語られている。</div>' +
+famousScenesHtml() +
 '<button class="btn next" data-auto="to-title">タイトルへ戻る</button></div>';
 saveGame(false);
 $("main").querySelector("[data-auto='to-title']").addEventListener("click", renderTitle);

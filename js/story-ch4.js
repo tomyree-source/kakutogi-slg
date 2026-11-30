@@ -47,6 +47,7 @@ $("main").innerHTML = '<div class="endcard"><h2>早期エンディング ― 引
 '<div class="stext">' + color + '現役生活に、ここで幕を下ろした。記録：試合 ' + r.matches + "戦 " + r.wins + "勝 ／ 大会優勝 " + r.cups + "回 ／ 天下一武道会 優勝" + (r.tenkaTitles || 0) + "回・出場" + (r.tenkaIn || 0) + "回 ／ 反則 " + r.fouls + "回 ／ 暗器 " + (r.anki || 0) + "回 ／ バイト " + r.works + "回" + lifeRecordText() + (typeof uraRecordText === "function" ? uraRecordText() : "") + "。</div>" +
 '<div class="stext">名声 ' + fameTotal() + "（" + fameRank() + "）／ 清名" + S.sei + "・悪名" + S.aku + " ／ 道場生 " + S.students.length + "人 ／ " + (mainStyle()? mainStyle().name: "") + " Lv" + styleLv(S.mainStyle) + " ／ 純粋度 " + purity() + "%" + (S.partner? " ／ 共に歩む人：" + CAST_BY_ID[S.partner].name: "") + "</div>" +
 '<div class="stext">円熟の10年は、衰えと深みが同時に進んだ歳月だった。引退は終わりではない。道場は残り、生徒たちはそれぞれの道を歩み続ける。' + (S.partner? CAST_BY_ID[S.partner].name + "と共に過ごす穏やかな日々と、時折顔を出す道場の笑い声。": "時折道場に顔を出し、若い世代の背中を押す日々。") + 'CLASHでは今も、時々あなたの名前が「円熟の師」として語られている。</div>' +
+famousScenesHtml() +
 '<button class="btn next" data-auto="to-title">タイトルへ戻る</button></div>';
 saveGame(false);
 $("main").querySelector("[data-auto='to-title']").addEventListener("click", renderTitle);
@@ -162,6 +163,7 @@ const STORY_CH4 = {
 ch4_intro: {
 title: "第4章 円熟期 ― 40歳",
 steps: [
+{ep:"scene-07"},
 {sp:"narr", t:"40歳になった。全盛期の看板は地域に知れ渡り、道場は回っている。だが今朝の稽古で、初めて実感した。――回復が、遅い。昨日の疲れが、抜けきらない。"},
 {sp:"me", t:"（体力の天井は下がり始めている。でも、不思議と相手の動きは前よりよく見える。40代の戦いは、『衰え』と『深み』の同時進行だ）"},
 {sp:"narr", t:"そんな折、CLASHに一通の投稿が流れてきた。散打の間宮健一――第3章の終わりに噂だけが届いていた、隣県の大道場の師範。その人の言葉が、画面の中で静かに燃えていた。"},

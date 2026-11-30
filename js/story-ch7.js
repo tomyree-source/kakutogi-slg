@@ -132,6 +132,7 @@ family +
 '<div class="stext">名声 ' + fameTotal() + "（" + fameRank() + "）／ 清名" + S.sei + "・悪名" + S.aku + " ／ 道場生 " + S.students.length + "人 ／ " + (mainStyle()? mainStyle().name: "") + " Lv" + styleLv(S.mainStyle) + " ／ 純粋度 " + purity() + "% ／ 二つ名『" + nickname() + "』" + (owList? " ／ 古傷：" + owList: "") + "</div>" +
 "<h3>語り継ぎ ― CLASHに残された51年</h3>" + posts +
 '<div class="stext">異種格闘年代記 ― 完。19歳で師匠に認められた日から51年。あなたの戦いは、語り継がれる側になった。</div>' +
+famousScenesHtml() +
 '<button class="btn next" data-auto="to-title">タイトルへ戻る</button></div>';
 saveGame(false);
 $("main").querySelector("[data-auto='to-title']").addEventListener("click", renderTitle);
@@ -150,6 +151,7 @@ const STORY_CH7 = {
 ch7_intro: {
 title: "第7章 最終章 ― 70歳",
 steps: [
+{ep:"scene-08"},
 {sp:"narr", t:"70歳になった。19歳で師匠に認められた日から、51年。体力は全盛期の6割もない。回復は遅く、古傷は朝の挨拶のように疼く。だが、読みの深さだけは、今日も更新されている。"},
 {sp:"me", t:"（最終章だ。相手は19歳の総合格闘チャンピオン、久世怜。……19歳の俺と、同じ年だ）"},
 {sp:"narr", t:"最終戦の日程は、24週後に決まった。それまでの日々は、集大成の仕上げと、継承の準備と、最後の調整で埋まっていく。門下たちはもう、自分の旅立ちではなく、師の最後の戦いのために集まっていた。"},

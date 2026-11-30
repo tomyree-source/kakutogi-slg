@@ -25,7 +25,7 @@ const WEEKS_PER_YEAR = 48;
 // ---------- プレイヤーの声（第72節）: バージョン管理・CLASH投稿・いいね ----------
 // 受け皿は2層: (1)ゲーム内CLASH投稿といいね（👍反応）は端末内 localStorage に保存
 // (2)全体の集計（人気投票・コメント）は Googleフォーム。投稿パネルの「開発にも送る」から送る
-const GAME_VERSION = "2.56";
+const GAME_VERSION = "2.57";
 const FEEDBACK_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSdlIsptOWafNjikDixHtq6LTfnVsxE-XQMdapOLRBf5poeuYQ/viewform";
 const LIKES_KEY = "kakutogi_likes_v1";
 const POSTS_KEY = "kakutogi_posts_v1";
@@ -2899,9 +2899,28 @@ function portraitHtml(){
   return '<div class="portrait"><img src="../cast-art/cast-' + UI.portrait + '-sera.webp" alt=""></div>';
 }
 // エピソードイラスト（第68節）: シーンに {ep:"<slug>"} を持たせると場面イラストを表示する。見切れ防止のため object-fit:contain（CSS .epimg）
+// 第173節（v2.57）: slug が "scene-" で始まる場合は名場面集（assets/scenes/scene-XX.webp）を指す。章扉絵に使う
 function episodeHtml(){
   if (!UI.episode) return "";
-  return '<div class="epimg"><img src="assets/episodes/ep-' + UI.episode + '.webp" alt="" onerror="this.parentNode.style.display=\'none\'"></div>';
+  const src = UI.episode.indexOf("scene-") === 0 ? "assets/scenes/" + UI.episode + ".webp" : "assets/episodes/ep-" + UI.episode + ".webp";
+  return '<div class="epimg"><img src="' + src + '" alt="" onerror="this.parentNode.style.display=\'none\'"></div>';
+}
+// 名場面集（第173節・v2.57）: エンディング／引退画面の締めに、年代記の名場面8点を振り返るギャラリー
+const FAMOUS_SCENES = [
+  ["scene-01", "19歳、師の前で ― 始まり"],
+  ["scene-02", "SNS「CLASH」の論争はいつも賑やかだった"],
+  ["scene-03", "守るための拳 ― 名声はこうして生まれた"],
+  ["scene-04", "道場対抗戦 ― 若い血がぶつかり合った"],
+  ["scene-05", "リングの外の戦い ― 法廷という戦場"],
+  ["scene-06", "道場破り ― 門を守るのも師の務め"],
+  ["scene-07", "円熟の日々 ― 老師たちと向き合う歳になった"],
+  ["scene-08", "70歳、最後のリング ― 若き王者との対峙"],
+];
+function famousScenesHtml(){
+  const figs = FAMOUS_SCENES.map(s => '<figure class="scenefig"><img src="assets/scenes/' + s[0] + '.webp" alt="' + esc(s[1]) + '" loading="lazy" onerror="this.parentNode.style.display=\'none\'"><figcaption>' + esc(s[1]) + "</figcaption></figure>").join("");
+  return '<h3>名場面集 ― 年代記の記録</h3><div class="scenegrid">' + figs + "</div>" +
+    '<div class="epimg"><img src="assets/title-keyvisual5.webp" alt="道場に集う人々" onerror="this.parentNode.style.display=\'none\'"></div>' +
+    '<div class="stext">――出会った人々と、戦いの日々。その全部が、この年代記だった。</div>';
 }
 // 第116節: 選択の目印（更新フラッグ）。選択肢や論争の返しを選んだ直後、続きの先頭に
 // 「―― 選択：「（選んだ文）」 ――」の区切りバナーを出す。トーストではなく結果の画面そのものに
@@ -5043,11 +5062,15 @@ function renderTitle(){
   const postList = posts.length
     ? posts.slice(0, 20).map(p => '<div class="dexrow postitem"><span class="ptag">#' + esc(p.tag || "") + "</span> <span class=\"pdate\">" + esc(new Date(p.at).toLocaleString("ja-JP", {month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit"})) + "</span>" + (p.liked ? " 👍" : "") + (p.text ? '<div class="ptxt">' + esc(p.text) + "</div>" : "") + "</div>").join("")
     : '<div class="dexrow">まだ投稿がありません。各エピソードの終わりに「CLASHに書き込む」ボタンがあります</div>';
-  $("main").innerHTML = '<div class="title"><img class="title-kv" src="assets/title-opening.webp" alt="異種格闘年代記の登場人物たち">' + '<h1>異種格闘年代記<span>（仮）</span></h1>' +
+  // 第173節（v2.57）: タイトル画面のキービジュアルを開くたびに切り替える（第3弾オープニング／第2弾／第4弾／第5弾）
+  const TITLE_KVS = ["assets/title-opening.webp", "assets/title-keyvisual2.webp", "assets/title-keyvisual4.webp", "assets/title-keyvisual5.webp"];
+  let kvIdx = 0;
+  try { kvIdx = Number(localStorage.getItem("kakutogi_title_kv") || 0) % TITLE_KVS.length; localStorage.setItem("kakutogi_title_kv", String((kvIdx + 1) % TITLE_KVS.length)); } catch(e){}
+  $("main").innerHTML = '<div class="title"><img class="title-kv" src="' + TITLE_KVS[kvIdx] + '" alt="異種格闘年代記の登場人物たち">' + '<h1>異種格闘年代記<span>（仮）</span></h1>' +
     '<p class="tagline">どの武術が一番強いのか――その論争に、人生で答える。</p>' +
     '<button class="btn next" data-auto="new">はじめから</button>' +
     (hasSave() ? '<button class="btn" data-auto="continue">つづきから</button>' : "") +
-    '<p class="note">第1章：青年期（19〜22歳）／第2章：全盛前夜（23〜29歳）／第3章：全盛期（30〜39歳）／第4章：円熟期（40〜49歳）</p>' +
+    '<p class="note">第1章：青年期（19〜22歳）／第2章：全盛前夜（23〜29歳）／第3章：全盛期（30〜39歳）／第4章：円熟期（40〜49歳）／第5章：師範期（50〜59歳）／第6章：晩年（60〜69歳）／第7章：最終章（70歳）― 全7章完結</p>' +
     '<p class="ver">ver ' + GAME_VERSION + '</p><div id="housead-title"></div></div>' +
     '<div class="voice"><h3>あなたのCLASH投稿</h3>' +
     '<p class="voicenote">エピソードごとの感想は、作中SNS「CLASH」への書き込みとして、この端末に残ります。人気投票とコメントはフォームで集計し、次回バージョンアップに反映します。面白かったエピソードには👍、改善要望やネタはCLASH投稿から「開発にも送る」で届きます。</p>' +

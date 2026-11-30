@@ -62,6 +62,7 @@ $("main").innerHTML = '<div class="endcard"><h2>早期エンディング ― 引
 '<div class="stext">' + color + '現役生活に、ここで幕を下ろした。記録：試合 ' + r.matches + "戦 " + r.wins + "勝 ／ 大会優勝 " + r.cups + "回 ／ 天下一武道会 優勝" + (r.tenkaTitles || 0) + "回・出場" + (r.tenkaIn || 0) + "回 ／ 反則 " + r.fouls + "回 ／ 暗器 " + (r.anki || 0) + "回 ／ バイト " + r.works + "回" + lifeRecordText() + "。</div>" +
 '<div class="stext">名声 ' + fameTotal() + "（" + fameRank() + "）／ 清名" + S.sei + "・悪名" + S.aku + " ／ 道場生 " + S.students.length + "人 ／ " + (mainStyle()? mainStyle().name: "") + " Lv" + styleLv(S.mainStyle) + " ／ 純粋度 " + purity() + "%" + (S.partner? " ／ 共に歩む人：" + CAST_BY_ID[S.partner].name: "") + "</div>" +
 '<div class="stext">引退は終わりではない。道場は残り、生徒たちはそれぞれの道を歩み続ける。' + (S.partner? CAST_BY_ID[S.partner].name + "と共に過ごす穏やかな日々と、時折顔を出す道場の笑い声。": "時折道場に顔を出し、若い世代の背中を押す日々。") + 'CLASHでは今も、時々あなたの名前が「全盛期の男」として語られている。</div>' +
+famousScenesHtml() +
 '<button class="btn next" data-auto="to-title">タイトルへ戻る</button></div>';
 saveGame(false);
 $("main").querySelector("[data-auto='to-title']").addEventListener("click", renderTitle);
@@ -172,6 +173,7 @@ const STORY_CH3 = {
 ch3_intro: {
 title: "第3章 全盛期 ― 30歳",
 steps: [
+{ep:"scene-04"},
 {sp:"narr", t:"30歳になった。本戦のリングを経験し、看板は地域に知れ渡った。体は今、人生で一番よく動く。"},
 {sp:"narr", t:"だが源田師範の言葉が、頭の片隅に残っている。「30代は違うぞ。ピークと古傷は、同じドアから入ってくる」"},
 {mimg:true},
