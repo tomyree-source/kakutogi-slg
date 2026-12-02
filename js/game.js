@@ -25,7 +25,7 @@ const WEEKS_PER_YEAR = 48;
 // ---------- プレイヤーの声（第72節）: バージョン管理・CLASH投稿・いいね ----------
 // 受け皿は2層: (1)ゲーム内CLASH投稿といいね（👍反応）は端末内 localStorage に保存
 // (2)全体の集計（人気投票・コメント）は Googleフォーム。投稿パネルの「開発にも送る」から送る
-const GAME_VERSION = "2.58";
+const GAME_VERSION = "2.59";
 const FEEDBACK_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSdlIsptOWafNjikDixHtq6LTfnVsxE-XQMdapOLRBf5poeuYQ/viewform";
 const LIKES_KEY = "kakutogi_likes_v1";
 const POSTS_KEY = "kakutogi_posts_v1";
@@ -4519,6 +4519,7 @@ const CHAL_CUSTOM_FOE = {
   fujimiya:{ stats: {strike:4, kick:1, grapple:1, ground:0}, grade: 3 },               // 空手・身体操作（仙骨）＝強烈な打撃
   hirose:  { stats: {strike:1, kick:0, grapple:3, ground:1}, grade: 3, hpMul: 1.2, powerMul: 0.7 }, // 護身武道＝いなす受け
   kurose:  { stats: {strike:3, kick:1, grapple:2, ground:0}, grade: 2 },               // 第167節: 元格闘家のアウトロー系論客＝前に出る打撃と圧
+  arashiyama: { stats: {strike:4, kick:0, grapple:2, ground:2}, grade: 2, powerMul: 0.85 }, // 第175節（v2.59）: 骨法の初期エース＝掌打の圧と、後年に取り込んだ組み・寝技。ロスターの「骨法」（古流の別概念）には紐付けず専用数値で受ける
 };
 function challengeStyleFor(c){
   if (!c || c.id === "hayato") return null;
