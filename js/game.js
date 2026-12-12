@@ -25,7 +25,7 @@ const WEEKS_PER_YEAR = 48;
 // ---------- プレイヤーの声（第72節）: バージョン管理・CLASH投稿・いいね ----------
 // 受け皿は2層: (1)ゲーム内CLASH投稿といいね（👍反応）は端末内 localStorage に保存
 // (2)全体の集計（人気投票・コメント）は Googleフォーム。投稿パネルの「開発にも送る」から送る
-const GAME_VERSION = "2.66";
+const GAME_VERSION = "2.67";
 const FEEDBACK_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSdlIsptOWafNjikDixHtq6LTfnVsxE-XQMdapOLRBf5poeuYQ/viewform";
 const LIKES_KEY = "kakutogi_likes_v1";
 const POSTS_KEY = "kakutogi_posts_v1";
@@ -38,6 +38,7 @@ const HOUSE_ADS = [
   { title: "グッズ「222キャラ工房」", sub: "SUZURIでグッズ販売中", url: "https://suzuri.jp/222chara" },
   { title: "LINEスタンプ販売中", sub: "毎日使えるスタンプ各種（LINEストア）", url: "https://line.me/S/sticker/37862812" },
   { title: "鉄冠戦記 -灰燼の聖戦-", sub: "無料で遊べる盤面タクティクス", url: "https://tomyree-source.github.io/sites/grimdark-tactics/" },
+  { title: "女子格闘アニメ「GIRLS FIGHT JAPAN」", sub: "第1話『言えない正拳』近日公開（YouTube）", url: "https://youtu.be/ZQB-b2bOrsk" },
 ];
 function houseAdUrl(u){ return u + (u.includes("?") ? "&" : "?") + "utm_source=game&utm_medium=house-ad&utm_campaign=kakutogi-slg"; }
 function houseAdItemsHTML(){
